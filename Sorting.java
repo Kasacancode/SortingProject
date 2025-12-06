@@ -317,3 +317,154 @@ private static class AVLTree<T extends Comparable<? super T>> {
         return x; // x becomes new root of subtree
     }
 }
+
+  /** TIMSORT-INSPIRED HYBRID SORT 
+ * Sorts list using a hybrid algorithm inspired by Timsort.
+ * List is divided into small runs, each run is optimized with
+ * insertion sort, and adjacent runs are merged. The hybrid approach
+ * makes use of the existing order in the data and should theoretically perform well
+ * in real world scenarios and often surpassing classical O(n log n) sorts.
+ * While theoretical bound remains O(n log n), partially sorted
+ * inputs may approach linear performance.
+ *
+ * @param <T>  type of elements in the list (must be comparable)
+ * @param list list to be sorted
+ */
+
+public static <T extends Comparable<? super T>> void timsortHybrid(List<T> list) {
+    int n = list.size();
+    if (n <= 1) return;
+
+    final int RUN = 32; // threshold for insertion sort on small runs
+
+    // First step: Sort small chunks using insertion sort
+    for (int i = 0; i < n; i += RUN) {
+        insertionSort(list, i, Math.min(i + RUN - 1, n - 1));
+    }
+
+    // Second: Merge sorted runs
+    for (int size = RUN; size < n; size *= 2) {
+        for (int left = 0; left < n; left += 2 * size) {
+            int mid = Math.min(left + size - 1, n - 1);
+            int right = Math.min(left + 2 * size - 1, n - 1);
+
+            if (mid < right) {
+                mergeRuns(list, left, mid, right);
+            }
+        }
+    }
+}
+
+/* Insertion sort used for small runs */
+private static <T extends Comparable<? super T>> void insertionSort(List<T> list, int lo, int hi) {
+    for (int i = lo + 1; i <= hi; i++) {
+        T key = list.get(i);
+        int j = i - 1;
+
+        // Shift elements until correct position found
+        while (j >= lo && list.get(j).compareTo(key) > 0) {
+            list.set(j + 1, list.get(j));
+            j--;
+        }
+        list.set(j + 1, key);
+    }
+}
+
+/* Merge adjacent runs */
+private static <T extends Comparable<? super T>> void mergeRuns(List<T> list, int lo, int mid, int hi) {
+    int leftSize = mid - lo + 1;
+    int rightSize = hi - mid;
+
+    @SuppressWarnings("unchecked")
+    T[] left = (T[]) new Comparable[leftSize];
+    @SuppressWarnings("unchecked")
+    T[] right = (T[]) new Comparable[rightSize];
+
+    // Copy data into temp arrays
+    for (int i = 0; i < leftSize; i++)
+        left[i] = list.get(lo + i);
+    for (int j = 0; j < rightSize; j++)
+        right[j] = list.get(mid + 1 + j);
+
+    // Merge back into original list
+    int i = 0, j = 0, k = lo;
+
+    while (i < leftSize && j < rightSize) {
+        if (left[i].compareTo(right[j]) <= 0) {
+            list.set(k++, left[i++]);
+        } else {
+            list.set(k++, right[j++]);
+        }
+    }
+
+    // Copy remaining elements
+    while (i < leftSize) list.set(k++, left[i++]);
+    while (j < rightSize) list.set(k++, right[j++]);
+}
+
+
+    /*
+ MAIN: Experiment Driver
+ * Runs performance experiment for each of the sorting algorithm.
+ * Generates an identical random dataset for Heapsort, Merge Sort,
+ * Quicksort, Tree Sort, and the Timsort-inspired hybrid. Each algorithm is
+ * timed using System.currentTimeMillis(), and elapsed durations
+ * are printed. This provides reasonable evidence of relative performance
+ * under shared workload.
+ *
+ * @param args unused command-line arguments
+ */
+    public static void main(String[] args) { // 45,000 elements to amplify performance differences w/o excess runtime
+
+        final int N = 45000; // dataset size
+        Random r = new Random();
+
+        // base dataset  (unsorted)
+        ArrayList<Integer> base = new ArrayList<>();
+        for (int i = 0; i < N; i++)
+            base.add(r.nextInt());
+
+        // identical copies for each algorithm
+        List<Integer> a1 = new ArrayList<>(base);
+        List<Integer> a2 = new ArrayList<>(base);
+        List<Integer> a3 = new ArrayList<>(base);
+        List<Integer> a4 = new ArrayList<>(base);
+        List<Integer> a5 = new ArrayList<>(base);
+
+        // time heapsort
+        long start = System.currentTimeMillis();
+        heapsort(a1);
+        long end = System.currentTimeMillis();
+        long heapTime = end - start;
+
+        // time mergesort
+        start = System.currentTimeMillis();
+        mergesort(a2);
+        end = System.currentTimeMillis();
+        long mergeTime = end - start;
+
+        // time quicksort
+        start = System.currentTimeMillis();
+        quicksort(a3);
+        end = System.currentTimeMillis();
+        long quickTime = end - start;
+
+        // time treesort
+        start = System.currentTimeMillis();
+        treesort(a4);
+        end = System.currentTimeMillis();
+        long treeTime = end - start;
+
+        // time hybrid
+        start = System.currentTimeMillis();
+        timsortHybrid(a5);
+        end = System.currentTimeMillis();
+        long hybridTime = end - start;
+
+        System.out.println("Heapsort:             " + heapTime + " ms");
+        System.out.println("Merge Sort:           " + mergeTime + " ms");
+        System.out.println("Quicksort:            " + quickTime + " ms");
+        System.out.println("Tree Sort:            " + treeTime + " ms");
+        System.out.println("Timsort Hybrid:       " + hybridTime + " ms");
+    }
+}
